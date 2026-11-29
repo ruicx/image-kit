@@ -98,7 +98,7 @@ explicit approval and bilingual documentation in each consuming image family.
 With `SSH_MODE=key-only`, `assets/docker-entrypoint.sh` starts sshd even when the login
 user's `authorized_keys` is missing or empty. SSH login requires a configured public key.
 The SSH installer prepares the image's file at build time. Update any mounted key file on the host.
-The entrypoint updates the installed `AllowUsers` setting when `DEFAULT_USER` selects a different login account.
+The entrypoint updates the installed `AllowUsers` setting when `SSH_USER` selects a different login account.
 
 ### Micromamba
 

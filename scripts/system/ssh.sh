@@ -7,37 +7,37 @@
 #
 # What this script does:
 #   - Installs openssh-server.
-#   - Uses the image's default user as the SSH login account.
+#   - Configures the selected account as the SSH login user.
 #   - Configures key-only or password authentication for that account.
 #   - Prepares the selected account's authorized_keys mount point.
 # Host keys are generated at runtime only when SSH is enabled.
 #
-# Options: --default-user and --mode.
+# Options: --user and --mode.
 set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ssh.sh [--default-user <name>] [--mode <mode>]
+Usage: ssh.sh [--user <name>] [--mode <mode>]
 
 Options:
-  --default-user <value>  Existing image default user (default: root)
+  --user <value>          Existing SSH login user (default: root)
   --mode <value>          SSH policy: disabled, key-only, or password (default: disabled)
   -h, --help              Show this help
 EOF
 }
 
-DEFAULT_USER_VAL="root"
+SSH_USER_VAL="root"
 SSH_MODE_VAL="disabled"
 
-if ! PARSED=$(getopt -o h -l help,default-user:,mode: -n "$(basename "$0")" -- "$@"); then
+if ! PARSED=$(getopt -o h -l help,user:,mode: -n "$(basename "$0")" -- "$@"); then
     usage >&2
     exit 64
 fi
 eval set -- "$PARSED"
 while true; do
     case "$1" in
-        --default-user)
-            DEFAULT_USER_VAL="$2"
+        --user)
+            SSH_USER_VAL="$2"
             shift 2
             ;;
         --mode)
@@ -66,11 +66,11 @@ case "${SSH_MODE_VAL}" in
         exit 64
         ;;
 esac
-if [[ ! "${DEFAULT_USER_VAL}" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
-    echo "ssh.sh: invalid default user '${DEFAULT_USER_VAL}'" >&2
+if [[ ! "${SSH_USER_VAL}" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+    echo "ssh.sh: invalid SSH user '${SSH_USER_VAL}'" >&2
     exit 64
 fi
-RESOLVED_LOGIN_USER="${DEFAULT_USER_VAL}"
+RESOLVED_LOGIN_USER="${SSH_USER_VAL}"
 
 case "$(uname -m)" in
     x86_64 | aarch64) ;;

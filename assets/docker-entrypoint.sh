@@ -1,11 +1,11 @@
 #!/bin/bash
 # Shared container entrypoint. SSH supports disabled, key-only, and password modes.
-# Reads DEFAULT_USER, SSH_MODE, and the optional SSH_PASSWORD_FILE.
+# Reads SSH_USER, SSH_MODE, and the optional SSH_PASSWORD_FILE.
 # Passwordless sudo is used only when the image starts as a managed non-root user.
 set -euo pipefail
 
 SSH_MODE_VAL="${SSH_MODE:-disabled}"
-DEFAULT_USER_VAL="${DEFAULT_USER:-root}"
+SSH_USER_VAL="${SSH_USER:-root}"
 
 run_as_root() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -15,7 +15,7 @@ run_as_root() {
     fi
 }
 
-RESOLVED_LOGIN_USER="${DEFAULT_USER_VAL}"
+RESOLVED_LOGIN_USER="${SSH_USER_VAL}"
 if ! id -- "${RESOLVED_LOGIN_USER}" >/dev/null 2>&1; then
     echo "[entrypoint] SSH login user '${RESOLVED_LOGIN_USER}' does not exist" >&2
     exit 64

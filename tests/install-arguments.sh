@@ -16,7 +16,7 @@ scripts=(
     "scripts/dev/precommit.sh|--config"
     "scripts/integrations/ros2.sh|--distro"
     "scripts/libraries/rpclib.sh|--version"
-    "scripts/system/ssh.sh|--default-user"
+    "scripts/system/ssh.sh|--user"
     "scripts/system/system.sh|--timezone"
     "scripts/system/user.sh|--username"
     "scripts/system/workspace.sh|--path"
