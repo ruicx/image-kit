@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+import shlex
 import subprocess
 import tomllib
 from collections import defaultdict, deque
@@ -267,6 +268,70 @@ def registry_name(value: str) -> str:
     return value.lower()
 
 
+def _dockerfile_copy_inputs(dockerfile: Path) -> tuple[str, ...]:
+    """Extract repository-relative ``COPY`` source paths from a Dockerfile.
+
+    Parameters
+    ----------
+    dockerfile:
+        Dockerfile path to inspect.
+
+    Returns
+    -------
+    tuple[str, ...]
+        Deduplicated source paths from non-``--from=`` ``COPY`` instructions.
+    """
+    if not dockerfile.is_file():
+        return ()
+    logical_lines: list[str] = []
+    buffer = ""
+    for raw_line in dockerfile.read_text(encoding="utf-8").splitlines():
+        stripped = raw_line.strip()
+        if not buffer and (not stripped or stripped.startswith("#")):
+            continue
+        if stripped.endswith("\\"):
+            buffer += stripped[:-1] + " "
+            continue
+        logical_lines.append((buffer + stripped).strip())
+        buffer = ""
+    if buffer.strip():
+        logical_lines.append(buffer.strip())
+
+    sources: list[str] = []
+    for line in logical_lines:
+        if not line.upper().startswith("COPY "):
+            continue
+        tokens = shlex.split(line)[1:]
+        if any(token.startswith("--from=") for token in tokens):
+            continue
+        positional = [token for token in tokens if not token.startswith("--")]
+        for source in positional[:-1]:
+            if source not in sources:
+                sources.append(source)
+    return tuple(sources)
+
+
+def _merge_unique(*groups: Iterable[str]) -> tuple[str, ...]:
+    """Merge string iterables while preserving first-seen order.
+
+    Parameters
+    ----------
+    *groups:
+        Ordered collections of path patterns.
+
+    Returns
+    -------
+    tuple[str, ...]
+        Deduplicated tuple of entries.
+    """
+    seen: list[str] = []
+    for group in groups:
+        for item in group:
+            if item not in seen:
+                seen.append(item)
+    return tuple(seen)
+
+
 class ImageRepository:
     """Load, validate, plan, and render a repository of image manifests.
 
@@ -456,7 +521,10 @@ class ImageRepository:
                         SmokeTest(
                             test["script"],
                             test.get("library"),
-                            tuple(test.get("inputs", [])),
+                            _merge_unique(
+                                [test["library"]] if test.get("library") else [],
+                                test.get("inputs", []),
+                            ),
                             test.get("policy", "required"),
                             test.get("entrypoint", "bash"),
                         )
@@ -464,14 +532,17 @@ class ImageRepository:
                     ),
                 )
             )
+        dockerfile = self.path(raw["dockerfile"])
         return Family(
             name=raw["name"],
             directory=path.parent,
             description=raw["description"],
-            dockerfile=self.path(raw["dockerfile"]),
+            dockerfile=dockerfile,
             context=self.path(raw["context"]),
             platforms=tuple(raw["platforms"]),
-            inputs=tuple(raw["inputs"]),
+            inputs=_merge_unique(
+                _dockerfile_copy_inputs(dockerfile), raw.get("inputs", [])
+            ),
             publish=raw["publish"],
             variants=tuple(variants),
         )
@@ -556,10 +627,6 @@ class ImageRepository:
                         if not library.is_file() or library.parent != script.parent:
                             raise RepositoryError(
                                 "smoke library must exist beside its script"
-                            )
-                        if test.library not in test.inputs:
-                            raise RepositoryError(
-                                "smoke inputs must include the library"
                             )
                     for pattern in test.inputs:
                         self._input_files(pattern)

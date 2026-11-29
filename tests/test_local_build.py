@@ -250,3 +250,69 @@ def test_build_dispatches_build_test_and_no_test(tmp_path: Path) -> None:
         "bake",
         "--file",
     ]
+
+
+def test_auto_derives_dockerfile_copy_and_test_library_inputs(tmp_path: Path) -> None:
+    """Derive ``COPY`` sources and ``tests[].library`` without redundant YAML lists.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary directory root.
+    """
+    from image_kit.repository import ImageRepository
+
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.image-kit]\nregistry = "ghcr.io"\nsource-repository = "DKUAV/images"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "src/_scripts").mkdir(parents=True)
+    (tmp_path / "src/_scripts/setup.sh").write_text("#!/bin/bash\n", encoding="utf-8")
+    (tmp_path / "src/_tests").mkdir(parents=True)
+    (tmp_path / "src/_tests/_lib.sh").write_text("true\n", encoding="utf-8")
+    (tmp_path / "src/_tests/smoke.sh").write_text("true\n", encoding="utf-8")
+    image_dir = tmp_path / "src/demo"
+    image_dir.mkdir(parents=True)
+    (image_dir / "Dockerfile").write_text(
+        "FROM scratch AS stage\n"
+        "COPY --chmod=0755 src/_scripts/setup.sh \\\n"
+        "    /tmp/setup.sh\n"
+        "FROM scratch\n"
+        "COPY --from=stage /tmp/setup.sh /tmp/setup.sh\n",
+        encoding="utf-8",
+    )
+    manifest = {
+        "schema_version": 2,
+        "name": "demo",
+        "description": "Demo image",
+        "dockerfile": "src/demo/Dockerfile",
+        "context": ".",
+        "platforms": ["linux/amd64"],
+        "publish": True,
+        "variants": [
+            {
+                "id": "v1",
+                "base": {"image": "ubuntu:24.04", "digest": None},
+                "build_args": {},
+                "tests": [
+                    {
+                        "library": "src/_tests/_lib.sh",
+                        "script": "src/_tests/smoke.sh",
+                        "policy": "required",
+                        "entrypoint": "bash",
+                    }
+                ],
+            }
+        ],
+    }
+    (image_dir / "image.yml").write_text(
+        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+    )
+
+    repo = ImageRepository(tmp_path).load()
+    assert repo.families["demo"].inputs == ("src/_scripts/setup.sh",)
+    assert repo.variants[("demo", "v1")].tests[0].inputs == ("src/_tests/_lib.sh",)
+    assert repo.affected(["src/_scripts/setup.sh"]) == {("demo", "v1")}
+    assert repo.affected(["src/_tests/_lib.sh"]) == {("demo", "v1")}
+    assert (tmp_path / "src/_scripts/setup.sh") in repo.shell_files()
+    assert (tmp_path / "src/_tests/_lib.sh") in repo.shell_files()

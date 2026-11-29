@@ -32,7 +32,7 @@ variants:
 | `dockerfile` | Consumer-relative Dockerfile path. |
 | `context` | Required `.`: all builds use the consumer root. |
 | `platforms` | Nonempty unique subset of `linux/amd64` and `linux/arm64`. |
-| `inputs` | File paths/globs covering all independently copied installation inputs. |
+| `inputs` | Optional extra file paths/globs; non-`--from` `COPY` sources in `dockerfile` are extracted automatically. |
 | `publish` | Whether explicitly selected variants may be published. |
 | `variants` | Nonempty list of explicit environment versions; IDs unique within each name. |
 
