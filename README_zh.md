@@ -86,6 +86,10 @@ RUN /tmp/scripts/cmake.sh --version "${CMAKE_VERSION}" --sha256 "${CMAKE_SHA256}
 执行顺序。凭据通过运行时秘密文件挂载。滚动开发 shell 工具及任何 checksum 例外均需在每个
 消费镜像族中获得明确批准，并记录在双语文档中。
 
+设置 `SSH_MODE=key-only` 后，即使登录用户的 `authorized_keys` 缺失或为空，
+`assets/docker-entrypoint.sh` 也会启动 sshd。SSH 登录需要已配置的公钥。
+SSH 安装脚本在构建时准备镜像自带的文件。挂载的公钥文件请在宿主机上更新。
+
 ### Micromamba
 
 `scripts/dev/micromamba.sh` 将官方 Linux 二进制安装到 `/usr/local/bin`。

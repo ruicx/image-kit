@@ -95,6 +95,10 @@ base images, accounts, SSH modes, mirrors, and capability order explicitly. Cred
 runtime-mounted secrets. Rolling developer-shell tools and any checksum exceptions require
 explicit approval and bilingual documentation in each consuming image family.
 
+With `SSH_MODE=key-only`, `assets/docker-entrypoint.sh` starts sshd even when the login
+user's `authorized_keys` is missing or empty. SSH login requires a configured public key.
+The SSH installer prepares the image's file at build time. Update any mounted key file on the host.
+
 ### Micromamba
 
 `scripts/dev/micromamba.sh` installs the official Linux binary to `/usr/local/bin`.
