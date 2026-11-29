@@ -89,6 +89,7 @@ RUN /tmp/scripts/cmake.sh --version "${CMAKE_VERSION}" --sha256 "${CMAKE_SHA256}
 设置 `SSH_MODE=key-only` 后，即使登录用户的 `authorized_keys` 缺失或为空，
 `assets/docker-entrypoint.sh` 也会启动 sshd。SSH 登录需要已配置的公钥。
 SSH 安装脚本在构建时准备镜像自带的文件。挂载的公钥文件请在宿主机上更新。
+当 `DEFAULT_USER` 选定其他登录账号时，入口脚本会更新安装时生成的 `AllowUsers` 设置。
 
 ### Micromamba
 

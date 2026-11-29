@@ -16,10 +16,22 @@ run_as_root() {
 }
 
 RESOLVED_LOGIN_USER="${DEFAULT_USER_VAL}"
-if ! id "${RESOLVED_LOGIN_USER}" >/dev/null 2>&1; then
+if ! id -- "${RESOLVED_LOGIN_USER}" >/dev/null 2>&1; then
     echo "[entrypoint] SSH login user '${RESOLVED_LOGIN_USER}' does not exist" >&2
     exit 64
 fi
+
+start_sshd() {
+    local user_config=/etc/ssh/sshd_config.d/99-dev-image-user.conf
+    local allow_users="AllowUsers ${RESOLVED_LOGIN_USER}"
+    # OpenSSH appends AllowUsers directives, so update the installed directive.
+    if ! grep -Fxq -- "${allow_users}" "${user_config}"; then
+        printf '%s\n' "${allow_users}" | run_as_root tee "${user_config}" >/dev/null
+    fi
+    run_as_root mkdir -p /run/sshd
+    run_as_root ssh-keygen -A >/dev/null
+    run_as_root /usr/sbin/sshd "$@"
+}
 
 # Start sshd according to the selected mode.
 case "${SSH_MODE_VAL}" in
@@ -30,13 +42,10 @@ case "${SSH_MODE_VAL}" in
         if [ ! -s "${AUTHORIZED_KEYS}" ]; then
             echo "[entrypoint] SSH awaits a public key in ${AUTHORIZED_KEYS}" >&2
         fi
-        run_as_root mkdir -p /run/sshd
-        run_as_root ssh-keygen -A >/dev/null
-        run_as_root /usr/sbin/sshd \
+        start_sshd \
             -o PasswordAuthentication=no \
             -o KbdInteractiveAuthentication=no \
-            -o "PermitRootLogin=$([ "${RESOLVED_LOGIN_USER}" = "root" ] && echo prohibit-password || echo no)" \
-            -o "AllowUsers=${RESOLVED_LOGIN_USER}"
+            -o "PermitRootLogin=$([ "${RESOLVED_LOGIN_USER}" = "root" ] && echo prohibit-password || echo no)"
         ;;
     password)
         # A mounted password file avoids exposing credentials in image layers or arguments.
@@ -60,14 +69,11 @@ case "${SSH_MODE_VAL}" in
                 printf "%s:%s\n" "$2" "${password}" | chpasswd
             ' _ "${SSH_PASSWORD_FILE}" "${RESOLVED_LOGIN_USER}"
         fi
-        run_as_root mkdir -p /run/sshd
-        run_as_root ssh-keygen -A >/dev/null
-        run_as_root /usr/sbin/sshd \
+        start_sshd \
             -o PasswordAuthentication=yes \
             -o KbdInteractiveAuthentication=no \
             -o PermitEmptyPasswords=no \
-            -o "PermitRootLogin=$([ "${RESOLVED_LOGIN_USER}" = "root" ] && echo yes || echo no)" \
-            -o "AllowUsers=${RESOLVED_LOGIN_USER}"
+            -o "PermitRootLogin=$([ "${RESOLVED_LOGIN_USER}" = "root" ] && echo yes || echo no)"
         ;;
     *)
         echo "[entrypoint] unsupported SSH_MODE '${SSH_MODE_VAL}'" >&2

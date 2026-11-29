@@ -107,8 +107,8 @@ PasswordAuthentication $([ "${SSH_MODE_VAL}" = "password" ] && echo yes || echo 
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
 PermitRootLogin ${PERMIT_ROOT_LOGIN}
-AllowUsers ${RESOLVED_LOGIN_USER}
 EOF
+printf 'AllowUsers %s\n' "${RESOLVED_LOGIN_USER}" >/etc/ssh/sshd_config.d/99-dev-image-user.conf
 
 # Seed authorized_keys only for the account selected by the SSH policy.
 if ! id "${RESOLVED_LOGIN_USER}" >/dev/null 2>&1; then
