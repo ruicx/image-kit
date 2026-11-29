@@ -1,14 +1,15 @@
 # CLI and artifact contracts
 
 Install the pinned component through the consumer's local uv source and run
-`uv sync --locked --extra dev`. `images`, `image-kit` and `python -m image_kit` use the same
+`uv sync --locked --extra dev`. `image-kit` and `python -m image_kit` use the same
 parser and implementation. Global `--root` selects the consumer root. Operational errors return
-status 2; successful commands return 0. No Docker operation occurs during validation, planning
-or Bake rendering.
+status 2; successful commands return 0. No Docker operation occurs during validation, planning,
+Bake rendering, or `build --dry-run`.
 
 | Command | Interface |
 | --- | --- |
 | `validate`, `list` | Validate all v2 contracts or list `name/variant` targets and platforms. |
+| `build` | Local one-command plan, Buildx load, and smoke test: accepts `<name>`, `<name/variant>`, or `--all`, inferring `--owner`, `--repository`, `--revision`, and host `--platform` by default. Optional `--no-test` and `--dry-run`. |
 | `files --kind shell` | List referenced scripts and configured shell inputs. |
 | `plan` | Select `--all`, `--family <YAML-name>`, `--target <name/variant>`, or both `--base` and `--head`. Optional `--platform`, `--output`, `--github-output`. |
 | `bake` | Require plan, owner, full revision, native platform and mode `load` or `publish`. Optional source repository, registry, build ID, output and `--github-cache`. |

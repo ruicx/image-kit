@@ -96,5 +96,5 @@ repository defaults belong in the same table. Actions caches require the explici
 `--github-cache` option; local builds omit remote cache settings by default.
 
 Image accounts, required SSH/mirror settings, Dockerfile ARG/COPY wiring, README languages and
-CI permissions are consumer policies. Consumers run those checks after `images validate`.
+CI permissions are consumer policies. Consumers run those checks after `image-kit validate`.
 See [CLI and artifact contracts](cli-reference.md) and [migration](migration-v2.md).

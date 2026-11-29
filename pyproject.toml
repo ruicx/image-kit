@@ -25,7 +25,6 @@ dev = [
 ]
 
 [project.scripts]
-images = "image_kit.cli:main"
 image-kit = "image_kit.cli:main"
 
 [tool.setuptools.packages.find]
